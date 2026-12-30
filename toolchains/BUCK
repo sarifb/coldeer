@@ -14,7 +14,7 @@ system_cxx_toolchain(
     linker = CXX,
     archiver = AR,
     link_style = select({
-        "@root//constraints:link_style[static_pic]": "static_pic",
+        "@coldeer//constraints:link_style[static_pic]": "static_pic",
         "DEFAULT": "shared",
     }),
     link_flags = CXX_RUNTIME_LINK_FLAGS + select({

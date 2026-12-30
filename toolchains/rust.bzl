@@ -1,6 +1,6 @@
 """Native Buck2 Rust compilation using the immutable Nix toolchain cell."""
 load("@prelude//rust:rust_toolchain.bzl", "PanicRuntime", "RustToolchainInfo")
-load("@root//rules:providers.bzl", "ColdeerNixCandidates")
+load("@coldeer//rules:providers.bzl", "ColdeerNixCandidates")
 load("@nix_toolchain//:defs.bzl", "CLIPPY", "RUSTC", "RUSTDOC", "RUST_NIX_PATHS")
 
 def _impl(ctx):

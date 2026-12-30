@@ -177,3 +177,21 @@ architecture; an ARM64 VM does not validate x86-64 compilation or execution.
 External authenticated registries, TLS authentication, remote Nix builders,
 rootless Podman, and concurrent VM validation runs were not exercised. The
 registry integration check uses a disposable, unauthenticated loopback service.
+
+## External Buck2 cell, 2026-12-30
+
+On Apple Silicon macOS, with local cell-export changes on top of
+`751cac7dcb626d436c09817eb9990399cfcd1c82`, the following commands passed.
+
+```sh
+nix develop -c buck2 test //:unit-tests
+cd ../sdl3-buck2-sample-repo
+nix develop --override-input coldeer "git+file://$(cd ../coldeer-repo && pwd)" \
+  -c buck2 build '//:sdl-min-pkg[store_path]' --show-simple-output
+```
+
+The SDL consumer used its own Nixpkgs for C++ and the exported Coldeer
+cell for the CLI and toolchains. The imported executable started and quit
+with SDL dummy audio and video drivers. Direct Nix references included
+FreeType, HarfBuzz, PlutoSVG and PlutoVG. This run did not test Linux or
+physical display and audio devices.

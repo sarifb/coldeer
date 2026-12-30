@@ -13,6 +13,47 @@
       each = f: nixpkgs.lib.genAttrs systems (system: f (import nixpkgs { inherit system; }));
     in
     {
+      # Let consumers align C++ with their own libraries while keeping our Rust pin.
+      lib.mkBuck2Cell =
+        { pkgs }:
+        let
+          rust = nixpkgs.legacyPackages.${pkgs.stdenv.hostPlatform.system};
+        in
+        {
+          # Exclude the standalone .buckconfig and unrelated demo/test packages.
+          source = pkgs.runCommand "coldeer-cell" { } ''
+            mkdir "$out"
+            cp -R ${self}/{BUCK,flake.lock,src,nix,constraints,rules,toolchains} "$out/"
+          '';
+          toolchain = pkgs.writeTextDir "defs.bzl" ''
+            # Generated from the locked Nixpkgs input. Do not edit.
+            RUSTC = "${rust.rustc}/bin/rustc"
+            RUSTDOC = "${rust.rustc}/bin/rustdoc"
+            CLIPPY = "${rust.clippy}/bin/clippy-driver"
+            CC = "${pkgs.llvmPackages.clang}/bin/clang"
+            CXX = "${pkgs.llvmPackages.clang}/bin/clang++"
+            AR = "${pkgs.llvmPackages.llvm}/bin/llvm-ar"
+            LLD = "${pkgs.llvmPackages.lld}/bin/ld.lld"
+            PYTHON = "${pkgs.python3}/bin/python3"
+            RUST_NIX_PATHS = ${builtins.toJSON [ "${rust.rustc}" ]}
+            CXX_NIX_PATHS = ${
+              builtins.toJSON [
+                "${pkgs.llvmPackages.clang}"
+                "${pkgs.llvmPackages.llvm}"
+                "${pkgs.llvmPackages.lld}"
+                "${pkgs.stdenv.cc.libc}"
+              ]
+            }
+            CXX_RUNTIME_LINK_FLAGS = ${
+              builtins.toJSON (
+                pkgs.lib.optionals pkgs.stdenv.hostPlatform.isLinux [
+                  "-Wl,-rpath,${pkgs.stdenv.cc.cc.lib}/lib"
+                ]
+              )
+            }
+          '';
+        };
+
       packages = each (pkgs: {
         default = pkgs.rustPlatform.buildRustPackage {
           pname = "coldeer";
@@ -40,33 +81,7 @@
               }
             else
               pkgs.flatten-references-graph;
-          toolchain = pkgs.writeTextDir "defs.bzl" ''
-            # Generated from the locked Nixpkgs input. Do not edit.
-            RUSTC = "${pkgs.rustc}/bin/rustc"
-            RUSTDOC = "${pkgs.rustc}/bin/rustdoc"
-            CLIPPY = "${pkgs.clippy}/bin/clippy-driver"
-            CC = "${pkgs.llvmPackages.clang}/bin/clang"
-            CXX = "${pkgs.llvmPackages.clang}/bin/clang++"
-            AR = "${pkgs.llvmPackages.llvm}/bin/llvm-ar"
-            LLD = "${pkgs.llvmPackages.lld}/bin/ld.lld"
-            PYTHON = "${pkgs.python3}/bin/python3"
-            RUST_NIX_PATHS = ${builtins.toJSON [ "${pkgs.rustc}" ]}
-            CXX_NIX_PATHS = ${
-              builtins.toJSON [
-                "${pkgs.llvmPackages.clang}"
-                "${pkgs.llvmPackages.llvm}"
-                "${pkgs.llvmPackages.lld}"
-                "${pkgs.stdenv.cc.libc}"
-              ]
-            }
-            CXX_RUNTIME_LINK_FLAGS = ${
-              builtins.toJSON (
-                pkgs.lib.optionals pkgs.stdenv.hostPlatform.isLinux [
-                  "-Wl,-rpath,${pkgs.stdenv.cc.cc.lib}/lib"
-                ]
-              )
-            }
-          '';
+          toolchain = (self.lib.mkBuck2Cell { inherit pkgs; }).toolchain;
         in
         {
           default = pkgs.mkShell {

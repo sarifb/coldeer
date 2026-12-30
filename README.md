@@ -274,3 +274,31 @@ for checks actually run in this workspace and [JSON contracts](docs/interfaces.m
 for direct CLI use. `COLDEER_NIXPKGS` can override the locked Nixpkgs flake for
 integration testing; default CLI builds use both the revision and NAR hash from
 this repository's embedded `flake.lock`.
+
+## Consuming Coldeer from another Buck2 project
+
+Add this repository as a locked flake input. With the consumer's Nixpkgs
+package set `pkgs`, evaluate `cell = coldeer.lib.mkBuck2Cell { inherit pkgs; };`.
+The result provides two immutable directories.
+
+- `cell.source` contains the CLI sources, rules, constraints and toolchains.
+- `cell.toolchain` contains `defs.bzl` with the consumer's C++ tools and
+  Coldeer's pinned Rust toolchain.
+
+Materialize both into ignored directories before starting Buck2. For example,
+use the following in a Nix shell hook, reserving these directories for generated files.
+
+```nix
+mkdir -p .coldeer/cell .coldeer/generated
+${pkgs.rsync}/bin/rsync -rc --delete ${cell.source}/ .coldeer/cell/
+cp -f ${cell.toolchain}/defs.bzl .coldeer/generated/
+```
+
+Register `coldeer = .coldeer/cell`, `toolchains = .coldeer/cell/toolchains`
+and `nix_toolchain = .coldeer/generated` in the consumer's Buck2 cells.
+Use the bundled prelude and include the consumer, Coldeer and toolchains
+in platform detection as in this project's `.buckconfig`. Load
+`coldeer_package` from `@coldeer//rules:defs.bzl`. The package rule builds
+the CLI as an execution dependency for imports. External libraries can expose
+`ColdeerNixCandidates` from `@coldeer//rules:providers.bzl` with store roots
+in `paths` and generated store-path files in `path_files`.

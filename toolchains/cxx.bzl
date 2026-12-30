@@ -1,5 +1,5 @@
 """Attach Nix runtime candidates to the C++ toolchain used by Rust linking."""
-load("@root//rules:providers.bzl", "ColdeerNixCandidates")
+load("@coldeer//rules:providers.bzl", "ColdeerNixCandidates")
 load("@nix_toolchain//:defs.bzl", "CXX_NIX_PATHS")
 
 def _impl(ctx):
