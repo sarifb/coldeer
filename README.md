@@ -302,3 +302,19 @@ in platform detection as in this project's `.buckconfig`. Load
 the CLI as an execution dependency for imports. External libraries can expose
 `ColdeerNixCandidates` from `@coldeer//rules:providers.bzl` with store roots
 in `paths` and generated store-path files in `path_files`.
+
+## Configured C++ applications
+
+Load `application`, `sdk_toolchain`, `Sdk`, `mode_flags` and `compile_archive`
+from `@coldeer//rules:application.bzl`. The application macro creates a native
+C++ binary, a Coldeer package with assets under `bin/`, a runnable desktop
+target and configured aliases. Supply a mapping from alias suffixes to
+(constraint, platform) label pairs, plus a cross macro accepting `name`,
+`srcs`, `deps`, `assets` and application-specific options. The cross macro
+owns SDK-specific linking and packaging.
+
+Use `sdk_toolchain` with selected `platform`, `env` and `flags` attributes.
+Its environment must supply CC, CXX, AR and PATH. Pass its `Sdk` provider
+to `compile_archive(ctx, sdk, sources, flags)` in a library rule for one
+compile action per source and one static archive. Keep target-specific
+sources, features and SDK acquisition in the consumer.
