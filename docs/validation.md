@@ -195,3 +195,19 @@ cell for the CLI and toolchains. The imported executable started and quit
 with SDL dummy audio and video drivers. Direct Nix references included
 FreeType, HarfBuzz, PlutoSVG and PlutoVG. This run did not test Linux or
 physical display and audio devices.
+
+## Application rule integration, 2026-12-31
+
+On Apple Silicon macOS, the SDL sample loaded Coldeer revision
+`ced1a7b1df1df0f70f83d54eacfa1359fe27e9bb` using the sibling Git checkout.
+From the sample root the following commands passed.
+
+```sh
+nix develop --override-input coldeer "git+file://$(cd ../coldeer-repo && pwd)"
+buck2 build //:sdl-min --show-simple-output
+buck2 cquery 'deps(//:sdl-min-web)' | grep sdl3_archive
+```
+
+The desktop package built and the query resolved the SDL archive on
+`//platforms:wasm32`. This consumer check did not run Coldeer's container
+or daemon import suites.
